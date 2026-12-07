@@ -1,7 +1,7 @@
 /*
 This module adds seasonal fluff:
 Halloween bats and sppoky face in late october
-Snow effect in December
+Snow effect in December (rain instead when the forecast says it's raining)
 ....more? :D
 */
 
@@ -42,7 +42,7 @@ fn clear_snow(main_window: &MainWindow) {
 
 pub fn setup_seasons(main_window: &MainWindow) -> Vec<Timer> {
     let halloween_timers: Rc<RefCell<Option<(Timer, Timer)>>> = Rc::new(RefCell::new(None));
-    let snow_timer: Rc<RefCell<Option<Timer>>> = Rc::new(RefCell::new(None));
+    let snow_active: Rc<RefCell<bool>> = Rc::new(RefCell::new(false));
 
     let scheduler = Timer::default();
     let window_weak = main_window.as_weak();
@@ -65,10 +65,11 @@ pub fn setup_seasons(main_window: &MainWindow) -> Vec<Timer> {
         }
 
         if is_snow_season(now) {
-            if snow_timer.borrow().is_none() {
-                *snow_timer.borrow_mut() = Some(setup_snow(&window));
+            if !*snow_active.borrow() {
+                setup_snow(&window);
+                *snow_active.borrow_mut() = true;
             }
-        } else if snow_timer.borrow_mut().take().is_some() {
+        } else if snow_active.replace(false) {
             clear_snow(&window);
         }
     };

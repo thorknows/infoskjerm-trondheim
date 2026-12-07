@@ -74,7 +74,15 @@ fn build_forecast_days(data: &ForecastRaw) -> Vec<(String, ForecastModel)> {
     days
 }
 
+/// MET symbol codes for rain all contain "rain" (e.g. "lightrain", "rainshowers_day",
+/// "heavyrainandthunder"). Sleet and snow codes don't, so those keep showing snow.
+fn is_raining(symbol_code: &str) -> bool {
+    symbol_code.contains("rain")
+}
+
 fn display_forecast(window: &Weak<MainWindow>, days: Vec<(String, ForecastModel)>) {
+    // The first entry is the forecast for right now.
+    let raining = days.first().is_some_and(|(_, now)| is_raining(&now.icon_name));
     let _ = window.upgrade_in_event_loop(move |window: MainWindow| {
         let model: VecModel<DayForecast> = VecModel::default();
         for (heading, forecast) in days {
@@ -84,6 +92,7 @@ fn display_forecast(window: &Weak<MainWindow>, days: Vec<(String, ForecastModel)
             });
         }
         window.set_forecasts(Rc::new(model).into());
+        window.set_raining(raining);
     });
 }
 
@@ -197,4 +206,20 @@ fn get_icon(icon_name: String) -> Image {
     );
 
     Image::from_rgba8(buffer)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_raining;
+
+    #[test]
+    fn rain_detection_from_symbol_code() {
+        assert!(is_raining("rain"));
+        assert!(is_raining("lightrainshowers_day"));
+        assert!(is_raining("heavyrainandthunder"));
+        assert!(!is_raining("sleet"));
+        assert!(!is_raining("lightsnowshowers_night"));
+        assert!(!is_raining("cloudy"));
+        assert!(!is_raining("None"));
+    }
 }
