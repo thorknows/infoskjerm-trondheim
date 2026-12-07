@@ -64,7 +64,7 @@ component EventCell {
                 spacing: 6px;
                 // Må sette bredde for at clipping skal fungere
                 // Bredde - ikon - padding høyre/venstre - spacing - (evt. countdown-kolonne)
-                width: parent.width - 3rem - 3 * 32px - (event.countdown != "" ? (6rem + 32px) : 0px);
+                width: parent.width - 3rem - 3 * 32px - (event.countdown != "" ? (12rem + 32px) : 0px);
                 Text {
                     color: event.textColor;
                     font-size: 2.875rem;
@@ -91,7 +91,7 @@ component EventCell {
             }
 
             if event.countdown != "": Text {
-                width: 6rem;
+                width: 12rem;
                 horizontal-alignment: right;
                 vertical-alignment: center;
                 color: event.textColor;

@@ -183,7 +183,7 @@ pub fn countdown_text(target_date: NaiveDate) -> String {
         d if d < 0 => "Pågår".to_string(),
         0 => "I dag".to_string(),
         1 => "I morgen".to_string(),
-        n => format!("{n} dager"),
+        n => format!("{n} dager til"),
     }
 }
 
@@ -274,7 +274,7 @@ mod tests {
         let today = Local::now().date_naive();
         assert_eq!(countdown_text(today), "I dag");
         assert_eq!(countdown_text(today + Duration::days(1)), "I morgen");
-        assert_eq!(countdown_text(today + Duration::days(5)), "5 dager");
+        assert_eq!(countdown_text(today + Duration::days(5)), "5 dager til");
         assert_eq!(countdown_text(today - Duration::days(1)), "Pågår");
     }
 }
