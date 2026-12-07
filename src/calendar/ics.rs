@@ -27,8 +27,20 @@ fn to_local(value: &DatePerhapsTime, end_of_day: bool) -> Option<DateTime<Local>
     }
 }
 
+// Without a timeout a stalled connection (e.g. after a network blip) can hang the
+// calendar loop forever, leaving stale/past events frozen on screen.
+const FETCH_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
+
 pub async fn fetch_ics_events(url: &str, kind: EventKind) -> Vec<CalendarEvent> {
-    let body = match reqwest::get(url).await {
+    let client = match reqwest::Client::builder().timeout(FETCH_TIMEOUT).build() {
+        Ok(client) => client,
+        Err(err) => {
+            warn!("Failed to build HTTP client for calendar ICS feed: {err}");
+            return Vec::new();
+        }
+    };
+
+    let body = match client.get(url).send().await {
         Ok(response) => match response.text().await {
             Ok(text) => text,
             Err(err) => {
