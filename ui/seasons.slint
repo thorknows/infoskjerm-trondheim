@@ -20,6 +20,9 @@ export struct Bat {
     pos: Point,
 }
 
+// What is falling, based on the current weather forecast. Sleet shows a 50/50 mix.
+export enum Precipitation { snow, rain, sleet }
+
 component Flake inherits Rectangle {
     in property <bool> rain;
     background: rain ? #a8c4e0 : @linear-gradient(145deg, #ffffff 70%, #0074d9 100%);
@@ -30,7 +33,7 @@ component Flake inherits Rectangle {
 
 export component SeasonEffects inherits Rectangle {
     in property <[Snowflake]> snow;
-    in property <bool> raining;
+    in property <Precipitation> precipitation;
     in property <SpookyFace> spooky_face;
     in property <Bat> bat;
 
@@ -39,14 +42,14 @@ export component SeasonEffects inherits Rectangle {
 
     // Rain falls ~6x faster than snow, as thin streaks without sway.
     property <float> fall-height: 1960;
-    for flake in snow: Flake {
-        rain: raining;
-        x: raining
+    for flake[i] in snow: Flake {
+        rain: precipitation == Precipitation.rain || (precipitation == Precipitation.sleet && i.mod(2) == 0);
+        x: self.rain
             ? flake.x * 1px
             : (flake.x + flake.sway * sin(360deg * (animation-tick() / 1s) / flake.period + flake.phase * 1deg)) * 1px;
-        y: ((flake.y + flake.speed * (raining ? 6 : 1) * (animation-tick() / 1s)).mod(fall-height) - 40) * 1px;
-        width: raining ? 2px : flake.size * 1px;
-        height: raining ? flake.size * 4px : flake.size * 1px;
+        y: ((flake.y + flake.speed * (self.rain ? 6 : 1) * (animation-tick() / 1s)).mod(fall-height) - 40) * 1px;
+        width: self.rain ? 2px : flake.size * 1px;
+        height: self.rain ? flake.size * 4px : flake.size * 1px;
     }
 
     face := Image {

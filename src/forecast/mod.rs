@@ -74,15 +74,24 @@ fn build_forecast_days(data: &ForecastRaw) -> Vec<(String, ForecastModel)> {
     days
 }
 
-/// MET symbol codes for rain all contain "rain" (e.g. "lightrain", "rainshowers_day",
-/// "heavyrainandthunder"). Sleet and snow codes don't, so those keep showing snow.
-fn is_raining(symbol_code: &str) -> bool {
-    symbol_code.contains("rain")
+/// Maps a MET symbol code to what should fall on screen. Precipitation codes contain
+/// "rain", "sleet" or "snow" (e.g. "lightrainshowers_day", "heavysleetandthunder",
+/// "lightssleetshowers_night"). Anything else (clear, cloudy, fog) keeps the December snow.
+fn precipitation_for(symbol_code: &str) -> Precipitation {
+    if symbol_code.contains("sleet") {
+        Precipitation::Sleet
+    } else if symbol_code.contains("rain") {
+        Precipitation::Rain
+    } else {
+        Precipitation::Snow
+    }
 }
 
 fn display_forecast(window: &Weak<MainWindow>, days: Vec<(String, ForecastModel)>) {
     // The first entry is the forecast for right now.
-    let raining = days.first().is_some_and(|(_, now)| is_raining(&now.icon_name));
+    let precipitation = days
+        .first()
+        .map_or(Precipitation::Snow, |(_, now)| precipitation_for(&now.icon_name));
     let _ = window.upgrade_in_event_loop(move |window: MainWindow| {
         let model: VecModel<DayForecast> = VecModel::default();
         for (heading, forecast) in days {
@@ -92,7 +101,7 @@ fn display_forecast(window: &Weak<MainWindow>, days: Vec<(String, ForecastModel)
             });
         }
         window.set_forecasts(Rc::new(model).into());
-        window.set_raining(raining);
+        window.set_precipitation(precipitation);
     });
 }
 
@@ -210,16 +219,19 @@ fn get_icon(icon_name: String) -> Image {
 
 #[cfg(test)]
 mod tests {
-    use super::is_raining;
+    use super::precipitation_for;
+    use crate::ui::Precipitation;
 
     #[test]
-    fn rain_detection_from_symbol_code() {
-        assert!(is_raining("rain"));
-        assert!(is_raining("lightrainshowers_day"));
-        assert!(is_raining("heavyrainandthunder"));
-        assert!(!is_raining("sleet"));
-        assert!(!is_raining("lightsnowshowers_night"));
-        assert!(!is_raining("cloudy"));
-        assert!(!is_raining("None"));
+    fn precipitation_from_symbol_code() {
+        assert_eq!(precipitation_for("rain"), Precipitation::Rain);
+        assert_eq!(precipitation_for("lightrainshowers_day"), Precipitation::Rain);
+        assert_eq!(precipitation_for("heavyrainandthunder"), Precipitation::Rain);
+        assert_eq!(precipitation_for("sleet"), Precipitation::Sleet);
+        assert_eq!(precipitation_for("lightssleetshowers_night"), Precipitation::Sleet);
+        assert_eq!(precipitation_for("heavysleetandthunder"), Precipitation::Sleet);
+        assert_eq!(precipitation_for("lightsnowshowers_night"), Precipitation::Snow);
+        assert_eq!(precipitation_for("cloudy"), Precipitation::Snow);
+        assert_eq!(precipitation_for("None"), Precipitation::Snow);
     }
 }

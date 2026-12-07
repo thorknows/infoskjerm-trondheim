@@ -8,7 +8,7 @@ import { CalendarWidget, Event } from "calendarwidget.slint";
 
 import "./assets/FiraMono-Regular.ttf";
 import "./assets/mergedfont.ttf";
-import { SeasonEffects, Snowflake, SpookyFace, Bat } from "seasons.slint";
+import { SeasonEffects, Snowflake, SpookyFace, Bat, Precipitation } from "seasons.slint";
 
 export component MainWindow inherits Window {
     in property <string> time: "12:34";
@@ -42,7 +42,7 @@ export component MainWindow inherits Window {
     }];
 
     in property <[Snowflake]> snowflakes;
-    in property <bool> raining;
+    in property <Precipitation> precipitation;
     in-out property <SpookyFace> spooky_face;
     in-out property <Bat> bat;
 
@@ -81,7 +81,7 @@ export component MainWindow inherits Window {
 
         SeasonEffects {
             snow: snowflakes;
-            raining: raining;
+            precipitation: precipitation;
             spooky_face: spooky_face;
             bat: bat;
 
