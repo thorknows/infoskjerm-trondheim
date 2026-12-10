@@ -32,7 +32,8 @@ fn easter_sunday(year: i32) -> NaiveDate {
     NaiveDate::from_ymd_opt(year, month as u32, day as u32).unwrap()
 }
 
-// Norway's official "red days" (statutory non-working holidays) for a given year.
+// Norway's official "red days" (statutory non-working holidays) for a given year,
+// plus Christmas Eve, which is not official but is a day off here.
 fn norwegian_red_days(year: i32) -> Vec<(NaiveDate, String)> {
     let easter = easter_sunday(year);
     let relative_to_easter = |offset: i64| easter + Duration::days(offset);
@@ -58,6 +59,10 @@ fn norwegian_red_days(year: i32) -> Vec<(NaiveDate, String)> {
         (relative_to_easter(49), "Første pinsedag".to_string()),
         (relative_to_easter(50), "Andre pinsedag".to_string()),
         (
+            NaiveDate::from_ymd_opt(year, 12, 24).unwrap(),
+            "Julaften".to_string(),
+        ),
+        (
             NaiveDate::from_ymd_opt(year, 12, 25).unwrap(),
             "Første juledag".to_string(),
         ),
@@ -69,13 +74,16 @@ fn norwegian_red_days(year: i32) -> Vec<(NaiveDate, String)> {
 }
 
 // Builds a collective name for a group of consecutive holidays, e.g.
-// ["Første juledag", "Andre juledag"] -> "Jul".
+// ["Julaften", "Første juledag", "Andre juledag"] -> "Jul".
 fn collective_name(names: &[String]) -> String {
     if names.len() == 1 {
         return names[0].clone();
     }
 
     fn base(name: &str) -> &str {
+        if name == "Julaften" {
+            return "juledag";
+        }
         name.split_once(' ').map(|(_, rest)| rest).unwrap_or(name)
     }
 
@@ -205,7 +213,7 @@ mod tests {
         let periods = holiday_periods(&[2024]);
         let christmas = periods
             .iter()
-            .find(|p| p.start == NaiveDate::from_ymd_opt(2024, 12, 25).unwrap())
+            .find(|p| p.start == NaiveDate::from_ymd_opt(2024, 12, 24).unwrap())
             .expect("Christmas period should exist");
 
         assert_eq!(christmas.end, NaiveDate::from_ymd_opt(2024, 12, 26).unwrap());
@@ -260,7 +268,7 @@ mod tests {
 
     #[test]
     fn multi_day_lead_time_is_three_weeks() {
-        let target = NaiveDate::from_ymd_opt(2024, 12, 25).unwrap();
+        let target = NaiveDate::from_ymd_opt(2024, 12, 24).unwrap();
 
         let too_early = build_holiday_events_for_day(target - Duration::days(22));
         assert!(!too_early.iter().any(|e| e.summary == "Jul"));
